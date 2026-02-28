@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Gallery</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2rem; }
+        #galleryContainer { display: flex; flex-wrap: wrap; gap: 2rem; }
+        .photo-card { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; width: 300px; box-shadow: 0 2px 8px #eee; }
+        .photo-card img { width: 100%; border-radius: 4px; margin-bottom: 0.5rem; }
+        .photo-card h3 { margin: 0 0 0.5rem 0; font-size: 1.1rem; }
+        .photo-card p { margin: 0.2rem 0; }
+        #eventSelect { margin-bottom: 2rem; font-size: 1rem; padding: 0.5rem; }
+    </style>
+</head>
+<body>
+    <h1>Event Gallery</h1>
+    <label for="eventSelect">Select Event:</label>
+    <select id="eventSelect"></select>
+    <div id="galleryContainer">Loading...</div>
+    <script>
+    async function loadEvents() {
+        const res = await fetch("http://127.0.0.1:8000/events/public");
+        const events = await res.json();
+        const select = document.getElementById("eventSelect");
+        select.innerHTML = "";
+        events.forEach(event => {
+            if (event.status === "review" && event.published) {
+                const option = document.createElement("option");
+                option.value = event.id;
+                option.textContent = event.title;
+                select.appendChild(option);
+            }
+        });
+        if (select.options.length > 0) {
+            loadGallery(select.value);
+        } else {
+            document.getElementById("galleryContainer").innerHTML = "<p>No published events available.</p>";
+        }
+    }
+
+    async function loadGallery(eventId) {
+        const res = await fetch(`http://127.0.0.1:8000/events/${eventId}/gallery`);
+        const data = await res.json();
+        const container = document.getElementById("galleryContainer");
+        container.innerHTML = "";
+        if (!data.gallery || data.gallery.length === 0) {
+            container.innerHTML = "<p>No approved photos for this event.</p>";
+            return;
+        }
+        data.gallery.forEach(photo => {
+            const div = document.createElement("div");
+            div.className = "photo-card";
+            div.innerHTML = `
+                <img src="http://127.0.0.1:8000/${photo.file_path}" alt="Event Photo">
+                <h3>Uploaded by: ${photo.student_name}</h3>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    document.getElementById("eventSelect").addEventListener("change", function() {
+        loadGallery(this.value);
+    });
+
+    loadEvents();
+    </script>
+</body>
+</html>
